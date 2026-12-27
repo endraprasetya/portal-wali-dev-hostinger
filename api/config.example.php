@@ -62,6 +62,8 @@ return [
     'SIDIA_PUTRI_PASSWORD' => '',
     'SIDIA_LOGIN_PATH' => '/auth/chekingdata',
 
-    // CORS: atur ke URL portal statis jika perlu, mis. https://dev-guru.sdipalmadinahnogosari.sch.id
-    'cors_allow_origin' => '*',
+    // Portal Wali (Node) di subdomain lain — daftar origin yang boleh memanggil API browser (jika perlu)
+    'cors_allowed_origins' => [
+        'https://portal-wali-dev.sdipalmadinahnogosari.sch.id',
+    ],
 ];

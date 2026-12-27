@@ -16,17 +16,29 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   }
 
   try {
-    const res = await fetch(`${getWaliApiBase()}/wali-login.php`, {
+    const url = `${getWaliApiBase()}/wali-login.php`
+    const res = await fetch(url, {
       method: 'POST',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id_siswa: idSiswa, password }),
     })
 
-    const mentah = await res.json().catch(() => null) as { ok?: boolean; id_siswa?: string; error?: string } | null
+    const badan = await res.text()
+    let mentah: { ok?: boolean; id_siswa?: string; error?: string } | null = null
+    try {
+      mentah = JSON.parse(badan) as typeof mentah
+    } catch {
+      const { pesanGagalApiJson } = await import('@/lib/wali-api-parse')
+      return { error: pesanGagalApiJson({ status: res.status, url, badan, label: 'wali-login.php' }) }
+    }
+
     if (!res.ok || !mentah?.ok || !mentah.id_siswa) {
       if (res.status === 401) {
         return { error: 'ID siswa atau kata sandi tidak sesuai.' }
+      }
+      if (mentah?.error) {
+        console.error('[wali-login.php]', res.status, mentah.error)
       }
       return { error: 'Tidak dapat terhubung ke server. Silakan coba lagi.' }
     }
