@@ -228,6 +228,25 @@ function logQueryError(scope: string, error: { code?: string; message?: string }
   console.error(`${scope} query failed`, error.code ?? '', error.message ?? '')
 }
 
+function tidurMs(ms: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/** Retry getStudent hanya untuk gangguan koneksi/503, bukan sesi atau skema. */
+function galatSiswaSementara(error: { code?: string; message?: string }) {
+  const pesan = error.message ?? ''
+  const lower = pesan.toLowerCase()
+  const kode = String(error.code ?? '').trim()
+
+  if (kode === '401' || /sesi wali tidak valid|kedaluwarsa/i.test(lower)) return false
+  if (kode === '400' || /column|does not exist|unknown column|schema cache/i.test(lower)) return false
+
+  if (kode === '503' || kode === '0') return true
+  return /belum dapat diperiksa|koneksi database|koneksi ke database hostinger|database hostinger tidak menjawab/i.test(lower)
+}
+
 function isMissingTable(error: { code?: string; message?: string }) {
   return error.code === 'PGRST205' || (error.message ?? '').toLowerCase().includes('schema cache')
 }
@@ -457,18 +476,28 @@ export async function getStudent(idSiswa: string): Promise<QueryResult<StudentPr
   assertStudentId(idSiswa)
 
   const supabase = getSupabase()
-  const { data, error } = await supabase
-    .from('siswa')
-    .select('id_siswa, nama_siswa, kelas, unit, nis')
-    .eq('id_siswa', idSiswa)
-    .maybeSingle()
+  const jeda = [0, 300, 800]
+  let galatTerakhir: { code?: string; message?: string } | null = null
 
-  if (error) {
-    logQueryError('siswa', error)
-    return { data: null, error: 'Data siswa belum bisa dimuat.' }
+  for (let percobaan = 0; percobaan < jeda.length; percobaan += 1) {
+    if (jeda[percobaan] > 0) await tidurMs(jeda[percobaan])
+    const { data, error } = await supabase
+      .from('siswa')
+      .select('id_siswa, nama_siswa, kelas, unit, nis')
+      .eq('id_siswa', idSiswa)
+      .maybeSingle()
+
+    if (!error) {
+      return { data: data ? toStudent(data) : null, error: null }
+    }
+
+    galatTerakhir = error
+    if (!galatSiswaSementara(error)) break
+    if (percobaan >= jeda.length - 1) break
   }
 
-  return { data: data ? toStudent(data) : null, error: null }
+  if (galatTerakhir) logQueryError('siswa', galatTerakhir)
+  return { data: null, error: 'Data siswa belum bisa dimuat.' }
 }
 
 export async function getTahfidz(

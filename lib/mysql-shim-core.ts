@@ -37,6 +37,34 @@ type ModeBaris = 'banyak' | 'satu' | 'mungkin'
 
 const BATAS_MS = 30_000
 const BATAS_BARIS = 5000
+/** Maks. fetch paralel ke wali-query.php (sisanya antre FIFO). */
+const BATAS_KONKURENSI_WALI = 5
+
+let antrianAktif = 0
+const antrianTunggu: Array<() => void> = []
+
+function pompaAntreanWali() {
+  while (antrianAktif < BATAS_KONKURENSI_WALI && antrianTunggu.length > 0) {
+    const jalankan = antrianTunggu.shift()!
+    jalankan()
+  }
+}
+
+function antreanPermintaanWali<T>(kerja: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const jalankan = () => {
+      antrianAktif++
+      kerja()
+        .then(resolve, reject)
+        .finally(() => {
+          antrianAktif--
+          pompaAntreanWali()
+        })
+    }
+    antrianTunggu.push(jalankan)
+    pompaAntreanWali()
+  })
+}
 
 function dasarApi() {
   return getWaliApiBase()
@@ -46,17 +74,18 @@ function galat(message: string, code?: string): GalatData {
   return code ? { message, code } : { message }
 }
 
-function kosong(data: any, message: string): HasilData {
-  return { data, error: galat(message), count: null }
+function kosong(data: any, message: string, code?: string): HasilData {
+  return { data, error: galat(message, code), count: null }
 }
 
-async function kirim(body: Record<string, unknown>): Promise<{
+async function kirimDenganSesi(
+  body: Record<string, unknown>,
+  sesi: string,
+): Promise<{
   json: Record<string, unknown> | null
   status: number
   pesan: string | null
 }> {
-  const cookieStore = await cookies()
-  const sesi = cookieStore.get('wali_session')?.value?.trim() ?? ''
   const kontrol = new AbortController()
   const timer = setTimeout(() => kontrol.abort(), BATAS_MS)
   try {
@@ -104,6 +133,16 @@ async function kirim(body: Record<string, unknown>): Promise<{
   } finally {
     clearTimeout(timer)
   }
+}
+
+async function kirim(body: Record<string, unknown>): Promise<{
+  json: Record<string, unknown> | null
+  status: number
+  pesan: string | null
+}> {
+  const cookieStore = await cookies()
+  const sesi = cookieStore.get('wali_session')?.value?.trim() ?? ''
+  return antreanPermintaanWali(() => kirimDenganSesi(body, sesi))
 }
 
 function sesuaikanPesan(pesan: string, tabel: string) {
@@ -402,7 +441,7 @@ class PembangunKueri implements PromiseLike<HasilBanyak> {
       return { data: this.mode === 'mungkin' ? null : [], error: null, count: 0 }
     }
 
-    const { json, pesan } = await kirim({
+    const { json, pesan, status } = await kirim({
       action: this.aksi,
       table: this.tabel,
       columns: this.kolom,
@@ -416,7 +455,12 @@ class PembangunKueri implements PromiseLike<HasilBanyak> {
     })
 
     if (pesan) {
-      return kosong(this.mode === 'banyak' && !this.hanyaHitung ? [] : null, sesuaikanPesan(pesan, this.tabel))
+      const kodeHttp = status > 0 ? String(status) : undefined
+      return kosong(
+        this.mode === 'banyak' && !this.hanyaHitung ? [] : null,
+        sesuaikanPesan(pesan, this.tabel),
+        kodeHttp,
+      )
     }
 
     if (this.hanyaHitung) {

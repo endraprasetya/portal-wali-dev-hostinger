@@ -9,9 +9,8 @@ export async function cacheBagian<T>(
 ) {
   void idSiswa
   void bagian
-  const nilai = await muat()
-  if (!simpan(nilai)) return muat()
-  return nilai
+  void simpan
+  return muat()
 }
 
 export function invalidateCachePortalWali(idSiswa: string, bagian?: string) {
