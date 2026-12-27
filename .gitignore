@@ -1,0 +1,26 @@
+# v0 sandbox internal files
+__v0_runtime_loader.js
+__v0_devtools.tsx
+__v0_jsx-dev-runtime.ts
+.snowflake/
+.design-cache/
+.v0-trash/
+.vercel/
+
+# Environment & secrets
+.env
+.env.*
+.env*.local
+api/config.local.php
+*.pem
+
+# Build / deps
+node_modules
+.next/
+out/
+tsconfig.tsbuildinfo
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db

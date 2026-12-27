@@ -1,0 +1,35 @@
+'use client'
+
+import { AlertTriangle } from 'lucide-react'
+import { gunakanJadwalBannerWib } from '@/lib/jadwal-banner-wib-client'
+import { BATAS_PENGINGAT_ASAS_WIB, SYARAT_UJIAN_ASAS } from '@/lib/pengingat-asas'
+
+const HURUF = ['a', 'b', 'c', 'd', 'e', 'f'] as const
+
+export function PengingatAsasWali() {
+  const tampil = gunakanJadwalBannerWib({ akhir: BATAS_PENGINGAT_ASAS_WIB })
+
+  if (!tampil) return null
+
+  return (
+    <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+          <AlertTriangle className="size-5" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Pengingat penting</p>
+          <h2 className="text-sm font-extrabold text-amber-950">Syarat administrasi mengikuti ujian ASAS</h2>
+          <ol className="mt-3 space-y-1.5 text-xs font-medium text-slate-800">
+            {SYARAT_UJIAN_ASAS.map((syarat, indeks) => (
+              <li key={syarat} className="flex gap-2">
+                <span className="w-4 shrink-0 font-bold text-amber-900">{HURUF[indeks]}.</span>
+                <span>{syarat}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
