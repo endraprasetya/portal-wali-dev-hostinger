@@ -13,6 +13,10 @@ pnpm dev
 
 PHP `api/` membutuhkan `api/config.local.php` (salin dari `api/config.example.php`) — **jangan** di-commit.
 
+## Build Hostinger
+
+Skrip `build` memakai **Webpack** (`next build --webpack`), bukan Turbopack default Next 16 — diperlukan karena `app/globals.css` (Tailwind v4 + PostCSS). Jika hPanel menjalankan `next build` mentah, override ke `npm run build` atau `npx next build --webpack`. Detail: [docs/HOSTINGER_BUILD.md](docs/HOSTINGER_BUILD.md).
+
 ## Git & GitHub
 
 ```bash
