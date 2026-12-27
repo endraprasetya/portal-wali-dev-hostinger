@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Plus_Jakarta_Sans, Amiri } from 'next/font/google'
 import { LayarPemeliharaan } from '@/components/layar-pemeliharaan'
@@ -49,7 +48,6 @@ export default function RootLayout({
     <html lang="id" className={`${jakarta.variable} ${amiri.variable}`}>
       <body className="antialiased">
         {dalamPemeliharaan ? <LayarPemeliharaan /> : children}
-        {!dalamPemeliharaan && process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )
