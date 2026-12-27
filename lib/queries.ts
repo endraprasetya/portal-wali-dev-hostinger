@@ -515,29 +515,41 @@ export async function getTahfidz(
 
   const limit = Math.min(Math.max(opsi.limit ?? RIWAYAT_PER_HALAMAN, 1), 50)
   const offset = Math.max(opsi.offset ?? 0, 0)
-  /** Selaras `mysql_schema.sql` — tanpa keterangan/surah/konfirmasi_ortu/unit (Supabase legacy). */
-  const kolomTahfidzMariaDb =
-    'id_setoran, tanggal, id_siswa, hafalan_baru, murojaah, keterangan_pesan_hafalan, keterangan_pesan_murojaah, tugas_rumah, nama_ustadz, ayat_mulai, ayat_selesai, status, tipe_tugas, surah_ziyadah, ayat_ziyadah, surah_murojaah, ayat_murojaah, surah_tugas, ayat_mulai_tugas, ayat_selesai_tugas'
+  const kolomTahfidz =
+    'id_setoran, tanggal, id_siswa, konfirmasi_ortu, hafalan_baru, murojaah, keterangan_pesan_hafalan, keterangan_pesan_murojaah, tugas_rumah, nama_ustadz, ayat_mulai, ayat_selesai, status, tipe_tugas, surah_ziyadah, ayat_ziyadah, surah_murojaah, ayat_murojaah, surah_tugas, ayat_mulai_tugas, ayat_selesai_tugas'
   const supabase = getSupabase()
 
   let total = 0
   if (opsi.hitungTotal) {
-    total = await hitungBarisSiswa('setoran_tahfidz', 'id_setoran', idSiswa, '')
+    total = await hitungBarisSiswa('setoran_tahfidz', 'id_setoran', idSiswa, unitAktif)
   }
 
-  const { data, error } = await supabase
-    .from('setoran_tahfidz')
-    .select(kolomTahfidzMariaDb)
-    .eq('id_siswa', idSiswa)
-    .order('tanggal', { ascending: false })
-    .range(offset, offset + limit - 1)
+  const { rows, error } = await kueriDenganUnit(
+    unitAktif,
+    () =>
+      supabase
+        .from('setoran_tahfidz')
+        .select(`${kolomTahfidz}, unit`)
+        .eq('id_siswa', idSiswa)
+        .eq('unit', unitAktif)
+        .order('tanggal', { ascending: false })
+        .range(offset, offset + limit - 1),
+    () =>
+      supabase
+        .from('setoran_tahfidz')
+        .select(kolomTahfidz)
+        .eq('id_siswa', idSiswa)
+        .order('tanggal', { ascending: false })
+        .range(offset, offset + limit - 1),
+    { idSiswa },
+  )
 
   if (error) {
     logQueryError('tahfidz', error)
     return { data: emptyTahfidz, error: 'Riwayat tahfidz belum bisa dimuat.' }
   }
 
-  const history = sortedRows((data as Record<string, unknown>[]) || []).map(toTahfidz)
+  const history = sortedRows(rows).map(toTahfidz)
   const lancar = history.filter((entry) => /(lancar|selesai)/i.test(entry.status)).length
   if (!opsi.hitungTotal) total = history.length
 

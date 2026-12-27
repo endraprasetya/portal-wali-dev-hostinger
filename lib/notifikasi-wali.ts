@@ -84,7 +84,7 @@ export async function getNotifikasiWali(idSiswa: string): Promise<{ item: ButirN
 
   const [qiroah, tahfidz] = await Promise.all([
     barisSiswa('setoran_qiroah', 'id_qiroah,tanggal,tugas_rumah,status_setoran', idSiswa, siswa.unit),
-    barisSiswa('setoran_tahfidz', 'id_setoran,tanggal,tugas_rumah', idSiswa, siswa.unit),
+    barisSiswa('setoran_tahfidz', 'id_setoran,tanggal,tugas_rumah,konfirmasi_ortu', idSiswa, siswa.unit),
   ])
 
   const tugasQiroah = qiroah.rows

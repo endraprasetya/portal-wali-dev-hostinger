@@ -73,12 +73,13 @@ export async function konfirmasiTugasTahfidz(idSetoran: string): Promise<{ error
     }
   }
 
-  const { data: cek, error: galatCek } = await supabase
+  let cekQuery = supabase
     .from('setoran_tahfidz')
     .select('konfirmasi_ortu')
     .eq('id_setoran', milik[0].id_setoran)
     .eq('id_siswa', milik[0].id_siswa)
-    .maybeSingle()
+  if (siswa.unit) cekQuery = cekQuery.eq('unit', siswa.unit)
+  const { data: cek, error: galatCek } = await cekQuery.maybeSingle()
 
   if (galatCek || !cek || !sudahDikonfirmasi(String(cek.konfirmasi_ortu ?? ''))) {
     return { error: 'Status di database belum berubah. Coba lagi.' }
