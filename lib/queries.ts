@@ -309,7 +309,7 @@ function shortStatus(status: string, note: string) {
 }
 
 function bacaanTahfidz(row: Record<string, unknown>) {
-  const ziyadah = text(row.hafalan_baru) || text(row.surah) || text(row.surah_ziyadah)
+  const ziyadah = text(row.hafalan_baru) || text(row.surah_ziyadah)
   const murojaah = text(row.murojaah) || [text(row.surah_murojaah), text(row.ayat_murojaah)].filter(Boolean).join(' ')
   if (ziyadah && murojaah) return `${ziyadah} · murojaah ${murojaah}`
   return ziyadah || murojaah || '-'
@@ -325,7 +325,7 @@ function ayatTahfidz(row: Record<string, unknown>) {
 function jenisTahfidz(row: Record<string, unknown>) {
   const tipe = text(row.tipe_tugas)
   if (tipe) return tipe
-  const ziyadah = Boolean(text(row.hafalan_baru) || text(row.surah) || text(row.surah_ziyadah))
+  const ziyadah = Boolean(text(row.hafalan_baru) || text(row.surah_ziyadah))
   const murojaah = Boolean(text(row.murojaah) || text(row.surah_murojaah))
   if (ziyadah && murojaah) return 'Ziyadah & Murojaah'
   if (murojaah) return 'Murojaah'
@@ -354,7 +354,8 @@ function tugasTahfidz(row: Record<string, unknown>) {
 }
 
 function toTahfidz(row: Record<string, unknown>, index: number): TahfidzEntry {
-  const note = text(row.keterangan_pesan_hafalan) || text(row.keterangan)
+  const note =
+    text(row.keterangan_pesan_hafalan) || text(row.keterangan_pesan_murojaah)
   const status = shortStatus(text(row.status), note)
 
   return {
@@ -514,41 +515,29 @@ export async function getTahfidz(
 
   const limit = Math.min(Math.max(opsi.limit ?? RIWAYAT_PER_HALAMAN, 1), 50)
   const offset = Math.max(opsi.offset ?? 0, 0)
-  const kolom =
-    'id_setoran, tanggal, id_siswa, hafalan_baru, murojaah, keterangan_pesan_hafalan, keterangan, tugas_rumah, nama_ustadz, surah, ayat_mulai, ayat_selesai, status, tipe_tugas, konfirmasi_ortu, surah_ziyadah, ayat_ziyadah, surah_murojaah, ayat_murojaah, surah_tugas, ayat_mulai_tugas, ayat_selesai_tugas'
+  /** Selaras `mysql_schema.sql` — tanpa keterangan/surah/konfirmasi_ortu/unit (Supabase legacy). */
+  const kolomTahfidzMariaDb =
+    'id_setoran, tanggal, id_siswa, hafalan_baru, murojaah, keterangan_pesan_hafalan, keterangan_pesan_murojaah, tugas_rumah, nama_ustadz, ayat_mulai, ayat_selesai, status, tipe_tugas, surah_ziyadah, ayat_ziyadah, surah_murojaah, ayat_murojaah, surah_tugas, ayat_mulai_tugas, ayat_selesai_tugas'
   const supabase = getSupabase()
 
   let total = 0
   if (opsi.hitungTotal) {
-    total = await hitungBarisSiswa('setoran_tahfidz', 'id_setoran', idSiswa, unitAktif)
+    total = await hitungBarisSiswa('setoran_tahfidz', 'id_setoran', idSiswa, '')
   }
 
-  const { rows, error } = await kueriDenganUnit(
-    unitAktif,
-    () =>
-      supabase
-        .from('setoran_tahfidz')
-        .select(`${kolom}, unit`)
-        .eq('id_siswa', idSiswa)
-        .eq('unit', unitAktif)
-        .order('tanggal', { ascending: false })
-        .range(offset, offset + limit - 1),
-    () =>
-      supabase
-        .from('setoran_tahfidz')
-        .select(kolom)
-        .eq('id_siswa', idSiswa)
-        .order('tanggal', { ascending: false })
-        .range(offset, offset + limit - 1),
-    { idSiswa },
-  )
+  const { data, error } = await supabase
+    .from('setoran_tahfidz')
+    .select(kolomTahfidzMariaDb)
+    .eq('id_siswa', idSiswa)
+    .order('tanggal', { ascending: false })
+    .range(offset, offset + limit - 1)
 
   if (error) {
     logQueryError('tahfidz', error)
     return { data: emptyTahfidz, error: 'Riwayat tahfidz belum bisa dimuat.' }
   }
 
-  const history = sortedRows(rows).map(toTahfidz)
+  const history = sortedRows((data as Record<string, unknown>[]) || []).map(toTahfidz)
   const lancar = history.filter((entry) => /(lancar|selesai)/i.test(entry.status)).length
   if (!opsi.hitungTotal) total = history.length
 
