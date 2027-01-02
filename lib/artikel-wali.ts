@@ -1,6 +1,21 @@
-import { ARTIKEL_WALI, type ArtikelWali, type KategoriArtikelWali } from '@/data/articles'
+import {
+  ARTIKEL_WALI,
+  KATEGORI_ARTIKEL_WALI,
+  type ArtikelWali,
+  type KategoriArtikelWali,
+} from '@/data/articles'
 
-const SEMUA_KATEGORI: KategoriArtikelWali[] = ['Apresiasi', 'Kegiatan', 'Edukasi']
+export const TEKS_RINGKASAN_KATEGORI_ARTIKEL =
+  'Apresiasi, kegiatan, edukasi, dan parenting untuk wali murid.'
+
+const SEMUA_KATEGORI: readonly KategoriArtikelWali[] = KATEGORI_ARTIKEL_WALI
+
+export function kelasBadgeKategoriArtikel(kategori: KategoriArtikelWali) {
+  if (kategori === 'Apresiasi') return 'bg-amber-100 text-amber-950'
+  if (kategori === 'Kegiatan') return 'bg-sky-100 text-sky-950'
+  if (kategori === 'Parenting') return 'bg-violet-100 text-violet-950'
+  return 'bg-emerald-100 text-emerald-950'
+}
 
 function tanggalHari(iso = new Date()) {
   const d = iso instanceof Date ? iso : new Date(iso)
@@ -79,5 +94,5 @@ export function formatTanggalArtikel(iso: string) {
   )
 }
 
-export { ARTIKEL_WALI, SEMUA_KATEGORI }
+export { ARTIKEL_WALI, KATEGORI_ARTIKEL_WALI, SEMUA_KATEGORI }
 export type { ArtikelWali, KategoriArtikelWali }

@@ -3,13 +3,15 @@ import { Newspaper } from 'lucide-react'
 import { DaftarArtikelWali } from '@/components/dashboard/daftar-artikel-wali'
 import { PortalGagal, PortalKerangka } from '@/components/dashboard/portal-kerangka'
 import { ARTIKEL_WALI } from '@/data/articles'
-import { artikelDiurutkanBaru } from '@/lib/artikel-wali'
+import { artikelDiurutkanBaru, TEKS_RINGKASAN_KATEGORI_ARTIKEL } from '@/lib/artikel-wali'
 import { muatPortal } from '@/lib/muat-portal'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Artikel | Portal Wali Murid',
+  description:
+    'Daftar artikel apresiasi, kegiatan, edukasi, dan parenting untuk wali murid SD Islam Terpadu Al Madinah.',
 }
 
 export default async function ArtikelPage() {
@@ -34,7 +36,7 @@ export default async function ArtikelPage() {
           <div className="min-w-0">
             <h1 className="text-xl font-bold text-foreground">Artikel</h1>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Apresiasi, kegiatan, dan materi edukasi untuk wali murid. Urutan terbaru di atas.
+              {TEKS_RINGKASAN_KATEGORI_ARTIKEL} Urutan terbaru di atas.
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{jumlah} artikel tersedia</p>
           </div>

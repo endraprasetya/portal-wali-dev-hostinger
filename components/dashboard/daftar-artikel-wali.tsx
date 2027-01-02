@@ -9,16 +9,15 @@ import {
   artikelDiurutkanBaru,
   filterArtikel,
   formatTanggalArtikel,
+  kelasBadgeKategoriArtikel,
 } from '@/lib/artikel-wali'
 
 function BadgeKategori({ kategori }: { kategori: KategoriArtikelWali }) {
-  const kelas =
-    kategori === 'Apresiasi'
-      ? 'bg-amber-100 text-amber-950'
-      : kategori === 'Kegiatan'
-        ? 'bg-sky-100 text-sky-950'
-        : 'bg-emerald-100 text-emerald-950'
-  return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${kelas}`}>{kategori}</span>
+  return (
+    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${kelasBadgeKategoriArtikel(kategori)}`}>
+      {kategori}
+    </span>
+  )
 }
 
 export function DaftarArtikelWali({ daftar }: { daftar: ArtikelWali[] }) {

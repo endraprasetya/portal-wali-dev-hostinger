@@ -1,5 +1,11 @@
-/** Kategori artikel Portal Wali (statis, tanpa Supabase). */
-export type KategoriArtikelWali = 'Apresiasi' | 'Kegiatan' | 'Edukasi'
+/** Kategori artikel Portal Wali (statis, tanpa Supabase). Nilai disimpan persis Title Case di `category`. */
+export const KATEGORI_ARTIKEL_WALI = ['Apresiasi', 'Kegiatan', 'Edukasi', 'Parenting'] as const
+
+export type KategoriArtikelWali = (typeof KATEGORI_ARTIKEL_WALI)[number]
+
+export function kategoriArtikelWaliValid(nilai: string): nilai is KategoriArtikelWali {
+  return (KATEGORI_ARTIKEL_WALI as readonly string[]).includes(nilai)
+}
 
 export type ItemBulletArtikel = {
   label: string
